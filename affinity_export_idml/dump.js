@@ -1,13 +1,33 @@
-// Reads the whole document structure from Affinity and prints it as JSON lines.
-// Runs inside Affinity via the MCP `execute_script` tool. affinity.py prepends `pickDoc()`
-// (document selection) before running it.
+// affinity-export-idml: reads the whole document structure from Affinity (by Canva).
+// https://github.com/aknoerig/affinity-export-idml
 //
-// Output (stdout):
-//   @@SPREAD <n> <json array of nodes>   one line per spread, nodes in depth-first order
-//   @@META <json>                        page size, dpi, title, path
+// Two ways to run it:
 //
+// 1. From Affinity's Script Editor (Window > Scripting): paste this file into a new script and
+//    run it with a document open. It writes <document name>.affinity.json next to the document
+//    (or to the Desktop if the script may not write there), which you then convert with
+//    `affinity-export-idml idml <file>.affinity.json <out>.idml`.
+//    The script needs file system access (Settings > Scripting).
+//
+// 2. Through Affinity's MCP server (`affinity-export-idml dump` / `export`). affinity.py prepends
+//    `pickDoc()` (document selection), and the result is printed as lines:
+//      @@SPREAD <n> <json array of nodes>   one line per spread, nodes in depth-first order
+//      @@META <json>                        page size, dpi, title, path
+//
+// The JSON file of mode 1 is {"meta": ..., "spreads": {"1": [...], ...}}, the same as `dump` writes.
 // All geometry is converted to points (1/72 in) using the document dpi.
-const doc = pickDoc();
+const STANDALONE = typeof pickDoc !== 'function';
+const doc = STANDALONE ? require('/document.js').Document.current : pickDoc();
+if (!doc) throw new Error('No document is open.');
+const RESULT = { meta: {}, spreads: {} };
+function emitSpread(n, items) {
+  if (STANDALONE) RESULT.spreads[String(n)] = items;
+  else console.log('@@SPREAD ' + n + ' ' + JSON.stringify(items));
+}
+function emitMeta(meta) {
+  if (STANDALONE) RESULT.meta = meta;
+  else console.log('@@META ' + JSON.stringify(meta));
+}
 const K = 72 / doc.dpi;  // document units -> points (96 dpi: 0.75, 600 dpi: 0.12)
 
 function hex(c) { const r = c.rgba8; return '#' + [r.r, r.g, r.b].map(v => v.toString(16).padStart(2, '0')).join(''); }
@@ -122,9 +142,33 @@ for (const s of doc.spreads) {
     const L = (depth === 1 && nm === 'ContainerNode') ? (n.userDescription || '') : layer;
     for (const c of n.children) walk(c, L, depth + 1);
   })(s, '', 0);
-  console.log('@@SPREAD ' + si + ' ' + JSON.stringify(items));
+  emitSpread(si, items);
 }
 {
   const s0 = [...doc.spreads][0].spreadBaseBox;
-  console.log('@@META ' + JSON.stringify({ w: s0.width, h: s0.height, dpi: doc.dpi, title: String(doc.title || ''), path: String(doc.path || ''), pages: si }));
+  emitMeta({ w: s0.width, h: s0.height, dpi: doc.dpi, title: String(doc.title || ''), path: String(doc.path || ''), pages: si });
+}
+
+// Mode 1: write the JSON file next to the document, else to the Desktop, and say where it went.
+if (STANDALONE) {
+  const { File } = require('/fs.js');
+  const { Application } = require('/application.js');
+  const docPath = String(doc.path || '');
+  const base = (docPath.split(/[\\/]/).pop() || String(doc.title || 'document')).replace(/\.[^.]*$/, '') || 'document';
+  const targets = [];
+  if (docPath) targets.push(docPath.replace(/[^\\/]*$/, '') + base + '.affinity.json');
+  targets.push(Application.userDesktopPath.replace(/[\\/]$/, '') + '/' + base + '.affinity.json');
+  const json = JSON.stringify(RESULT);
+  let written = null; const errors = [];
+  for (const path of targets) {
+    try { const f = File.create(path, 'w'); f.writeString(json); f.close(); written = path; break; }
+    catch (e) { errors.push(path + ': ' + e.message); }
+  }
+  if (written) {
+    console.log('Wrote ' + written);
+    Application.alert(si + ' spreads written to\n' + written + '\n\nConvert it with:\naffinity-export-idml idml "' + written + '" "' +
+                      written.replace(/\.affinity\.json$/, '.idml') + '"', 'affinity-export-idml');
+  } else {
+    Application.alert('Could not write the JSON file. Allow file system access in Settings > Scripting.\n\n' + errors.join('\n'), 'affinity-export-idml');
+  }
 }

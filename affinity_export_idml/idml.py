@@ -56,7 +56,7 @@ def find_all(name, dirs):
 
 def pdf_size(path):
     try:
-        import fitz
+        import pymupdf as fitz  # PyMuPDF
         r = fitz.open(path)[0].rect
         return r.width, r.height
     except Exception:

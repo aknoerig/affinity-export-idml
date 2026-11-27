@@ -1,6 +1,6 @@
 import pytest
 
-fitz = pytest.importorskip("fitz")
+fitz = pytest.importorskip("pymupdf")
 
 from affinity_export_idml import reference_pdf  # noqa: E402
 from affinity_export_idml.idml import Writer  # noqa: E402

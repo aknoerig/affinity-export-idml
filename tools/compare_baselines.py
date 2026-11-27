@@ -9,7 +9,7 @@ in B are from those in A (dx, dy in points; positive dy = lower in B). Needs PyM
 import collections
 import sys
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 
 def lines(page):

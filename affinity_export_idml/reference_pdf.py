@@ -9,7 +9,7 @@ Needs PyMuPDF (`pip install pymupdf`).
 
 
 def _open(pdf):
-    import fitz  # PyMuPDF
+    import pymupdf as fitz  # PyMuPDF
     return fitz, fitz.open(pdf)
 
 

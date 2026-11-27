@@ -14,7 +14,7 @@ import os
 import sys
 from collections import Counter
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 from PIL import Image, ImageChops, ImageStat
 
 

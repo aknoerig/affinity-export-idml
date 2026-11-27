@@ -3,9 +3,10 @@
 Export [Affinity (by Canva)](https://www.affinity.studio) documents to **IDML**, the InDesign
 interchange format, so you can continue in another layout application.
 
-Affinity can *import* IDML but not export it. This tool reads an open Affinity document through
-Affinity's built-in MCP server (the scripting interface meant for AI assistants), and writes an IDML
-package with pages, layers, shapes, text with paragraph styles, colours, linked images and hyperlinks.
+Affinity can *import* IDML but not export it. This tool reads an open Affinity document with a script
+running inside Affinity – either from Affinity's own Script Editor or through its built-in MCP server –
+and writes an IDML package with pages, layers, shapes, text with paragraph styles, colours, linked
+images and hyperlinks.
 
 It was built to move a set of multi-page brochures (26–47 pages each) from Affinity to
 [DesignCraft](https://getartcraft.com/apps/designcraft), and checked page by page against PDF exports
@@ -16,12 +17,12 @@ yet – reports are welcome.
 ## How it works
 
 ```
-Affinity ──MCP──> dump.js ──> document.json ──> IDML writer ──> document.idml
+Affinity ──> dump.js ──> document.json ──> IDML writer ──> document.idml
    │                                                ▲
    └──── PDF export (optional reference) ───────────┘  paragraph rules, hyperlinks, exact baselines
 ```
 
-1. **dump** – a script runs inside Affinity and writes the whole document structure as JSON
+1. **dump** – a script runs inside Affinity (from its Script Editor, or sent through MCP) and writes the whole document structure as JSON
    (geometry in points, text as runs of character attributes, paragraph attributes, fills,
    strokes, gradients, image file names).
 2. **idml** – the JSON is turned into an IDML package. Images and placed PDFs are *linked* to the
@@ -31,9 +32,11 @@ Affinity ──MCP──> dump.js ──> document.json ──> IDML writer ─�
 
 ## Requirements
 
-- Affinity (by Canva) with the **MCP server enabled** in its settings (it listens on
-  `http://[::1]:6767/sse`). For the `pdf` command, also allow Affinity's scripts **file access**
-  (scripts may only write to the Desktop; the tool moves the file from there).
+- Affinity (by Canva) with **scripting** turned on (Settings › Scripting), and either
+  - file system access for scripts, to run the reader from the Script Editor (no MCP needed), or
+  - the **MCP server enabled** (it listens on `http://[::1]:6767/sse`), to let the command line
+    drive Affinity. For the `pdf` command, also allow the MCP server's scripts **file access**
+    (they may only write to the Desktop; the tool moves the file from there).
 - Python 3.9 or newer.
 - Optional: [PyMuPDF](https://pymupdf.readthedocs.io) for reference PDFs and placed PDF pages,
   [fontTools](https://github.com/fonttools/fonttools) for exact first baselines without a reference PDF.
@@ -53,6 +56,22 @@ pip install -e ".[all]"
 ```
 
 ## Quick start
+
+### Without MCP: run the reader in Affinity's Script Editor
+
+1. In Affinity, open Window › Scripting, create a new script in the Script Editor and paste the
+   contents of [`affinity_export_idml/dump.js`](affinity_export_idml/dump.js). Save it to your
+   Scripts Library to reuse it (Window › General › Scripts).
+2. With the document in front, run the script. It writes `<document>.affinity.json` next to the
+   document (or to the Desktop if it may not write there) and shows the path.
+3. Optionally export a PDF from Affinity (File › Export › PDF) as reference, then convert:
+
+```bash
+affinity-export-idml idml Brochure.affinity.json Brochure.idml \
+    --search ~/Projects/Brochure/Images --reference-pdf Brochure.pdf
+```
+
+### With MCP: drive Affinity from the command line
 
 Open the document in Affinity, then:
 
@@ -152,7 +171,9 @@ pytest
 ```
 
 The tests use a small synthetic document, so they run without Affinity. `affinity_export_idml/dump.js`
-documents the JSON format; the MCP client is in `affinity.py`, the IDML writer in `idml.py`.
+is the reader for both routes (it detects whether the MCP client prepended `pickDoc()`) and documents
+the JSON format; the MCP client is in `affinity.py`, the IDML writer in `idml.py`. Changes to
+`dump.js` can only be checked in Affinity: both routes should give identical JSON for the same document.
 
 ## License
 

@@ -20,11 +20,11 @@ classifiers = [
 
 [project.optional-dependencies]
 # reference PDF (paragraph rules, hyperlinks, exact baselines) and PDF page sizes
-pdf = ["pymupdf"]
+pdf = ["pymupdf>=1.24.3"]
 # exact first baselines without a reference PDF
 fonts = ["fonttools"]
-all = ["pymupdf", "fonttools"]
-dev = ["pymupdf", "fonttools", "pillow", "pytest"]
+all = ["pymupdf>=1.24.3", "fonttools"]
+dev = ["pymupdf>=1.24.3", "fonttools", "pillow", "pytest"]
 
 [project.urls]
 Repository = "https://github.com/aknoerig/affinity-export-idml"
