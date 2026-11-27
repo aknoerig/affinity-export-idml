@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "affinity-export-idml"
+version = "0.1.0"
+description = "Export Affinity (by Canva) documents to IDML through Affinity's MCP server"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["affinity", "idml", "indesign", "designcraft", "mcp", "desktop publishing"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Multimedia :: Graphics :: Graphics Conversion",
+    "Topic :: Text Processing :: Markup :: XML",
+]
+
+[project.optional-dependencies]
+# reference PDF (paragraph rules, hyperlinks, exact baselines) and PDF page sizes
+pdf = ["pymupdf"]
+# exact first baselines without a reference PDF
+fonts = ["fonttools"]
+all = ["pymupdf", "fonttools"]
+dev = ["pymupdf", "fonttools", "pillow", "pytest"]
+
+[project.urls]
+Repository = "https://github.com/aknoerig/affinity-export-idml"
+
+[project.scripts]
+affinity-export-idml = "affinity_export_idml.cli:main"
+
+[tool.setuptools]
+packages = ["affinity_export_idml"]
+
+[tool.setuptools.package-data]
+affinity_export_idml = ["dump.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
